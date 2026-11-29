@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'reac
 import { Link } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAddPropertyStore } from '@/store/addPropertyStore';
-
+import { getPriceRecommendation } from '@/services/priceApiService';
 const STEPS = ['Basic', 'Structure', 'Photos', 'Location', 'Review'];
 const STEP = 1;
 
@@ -16,7 +16,11 @@ export default function Step1Basic() {
   const [description, setDescription] = useState(storeDescription);
   const [propertyType, setPropertyType] = useState(storeType || 'Apartment');
   const [area, setArea] = useState(storeArea);
-
+  const [bedrooms, setBedrooms] = useState('3');
+  const [bathrooms, setBathrooms] = useState('2');
+  const [location, setLocation] = useState('');
+  const [priceSuggestion, setPriceSuggestion] = useState<string | null>(null);
+  const [isPricing, setIsPricing] = useState(false);
   function saveAndContinue(): boolean {
     if (!title.trim()) {
       Alert.alert('Missing Title', 'Please enter a property title.');
@@ -115,6 +119,66 @@ export default function Step1Basic() {
             onChangeText={setArea}
             className="bg-surface-container-low rounded-[14px] px-4 py-3.5 text-on-surface mb-2"
           />
+
+          <Text className="text-on-surface-variant text-sm font-semibold mb-2">Bedrooms</Text>
+          <TextInput
+            placeholder="3"
+            placeholderTextColor="#747780"
+            keyboardType="numeric"
+            value={bedrooms}
+            onChangeText={setBedrooms}
+            className="bg-surface-container-low rounded-[14px] px-4 py-3.5 text-on-surface mb-4"
+          />
+
+          <Text className="text-on-surface-variant text-sm font-semibold mb-2">Bathrooms</Text>
+          <TextInput
+            placeholder="2"
+            placeholderTextColor="#747780"
+            keyboardType="numeric"
+            value={bathrooms}
+            onChangeText={setBathrooms}
+            className="bg-surface-container-low rounded-[14px] px-4 py-3.5 text-on-surface mb-4"
+          />
+
+          <Text className="text-on-surface-variant text-sm font-semibold mb-2">Location</Text>
+          <TextInput
+            placeholder="e.g. Lahore"
+            placeholderTextColor="#747780"
+            value={location}
+            onChangeText={setLocation}
+            className="bg-surface-container-low rounded-[14px] px-4 py-3.5 text-on-surface mb-4"
+          />
+
+          <TouchableOpacity
+            disabled={isPricing}
+            onPress={async () => {
+              setIsPricing(true);
+              try {
+                const result = await getPriceRecommendation({
+                  bedrooms: Number(bedrooms) || 0,
+                  bathrooms: Number(bathrooms) || 0,
+                  area: Number(area) || 0,
+                  location: location || 'Lahore',
+                });
+                setPriceSuggestion(
+                  `Estimated: ${result.estimatedPrice} (confidence ${Math.round(result.confidence * 100)}%)`
+                );
+              } catch (e: any) {
+                setPriceSuggestion('Price suggestion unavailable.');
+              } finally {
+                setIsPricing(false);
+              }
+            }}
+            className="w-full py-3 bg-secondary rounded-full items-center"
+          >
+            <Text className="text-on-primary font-semibold">
+              {isPricing ? 'Loading...' : 'Get Price Suggestion'}
+            </Text>
+          </TouchableOpacity>
+
+          {priceSuggestion ? (
+            <Text className="text-primary text-sm mt-3">{priceSuggestion}</Text>
+          ) : null}
         </View>
 
         <View className="flex-row gap-3 px-5 mt-8">

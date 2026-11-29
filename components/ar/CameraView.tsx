@@ -3,6 +3,8 @@ import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { validateImageQuality } from '@/services/blurDetectionService';
+import { updateRoomCaptureStatus } from '@/services/propertyService';
 import type { CameraView as CameraViewType } from 'expo-camera';
 
 interface CameraViewProps {
@@ -31,6 +33,11 @@ export default function CameraScreen({ propertyId, floorId, roomId, roomName, fl
     });
 
       if (photo?.uri) {
+        const quality = validateImageQuality(photo.uri);
+        if (!quality.isAcceptable) {
+          alert(`Photo rejected: ${quality.issues.join(', ') || 'blurry'}`);
+          return;
+        }
         setPhotos((prev) => [...prev, photo.uri]);
       }
     } catch (error) {
@@ -40,8 +47,14 @@ export default function CameraScreen({ propertyId, floorId, roomId, roomName, fl
     }
   }
 
-  function handleDone() {
-    // TODO: Pass photos back to parent in Step 9
+  async function handleDone() {
+    try {
+      if (roomId) {
+        await updateRoomCaptureStatus(roomId, photos.length > 0 ? 'completed' : 'pending');
+      }
+    } catch (e) {
+      console.error('Failed to update capture status:', e);
+    }
     router.back();
   }
 

@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Switch, ActivityIndicator, Alert } from 'react-native';
 import { Link } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
-
+import { useAuthStore } from '@/store/authStore';
+import { saveSellerAvailability } from '@/services/appointmentService';
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export default function AvailabilitySettings() {
+  const { user } = useAuthStore();
+  const [saving, setSaving] = useState(false);
   const [schedule, setSchedule] = useState<Record<string, number>>({
     Monday: 2,
     Tuesday: 0,
@@ -84,9 +87,45 @@ export default function AvailabilitySettings() {
         </View>
 
         {/* Save */}
-        <TouchableOpacity className="mx-5 mt-8 py-4 bg-primary rounded-full items-center flex-row justify-center shadow-lg">
-          <MaterialIcons name="save" size={18} color="#fff" style={{ marginRight: 8 }} />
-          <Text className="text-on-primary font-semibold">Save Availability</Text>
+        <TouchableOpacity
+          disabled={saving}
+          onPress={async () => {
+            if (!user?.id) {
+              Alert.alert('Not signed in', 'Please sign in to save availability.');
+              return;
+            }
+            const dayMap: Record<string, number> = {
+              Sunday: 0,
+              Monday: 1,
+              Tuesday: 2,
+              Wednesday: 3,
+              Thursday: 4,
+              Friday: 5,
+              Saturday: 6,
+            };
+            const availableDays = Object.entries(schedule)
+              .filter(([, v]) => v > 0)
+              .map(([d]) => dayMap[d]);
+            setSaving(true);
+            try {
+              await saveSellerAvailability(user.id, availableDays);
+              Alert.alert('Saved', 'Availability updated.');
+            } catch (e: any) {
+              Alert.alert('Error', e?.message ?? 'Failed to save availability.');
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className="mx-5 mt-8 py-4 bg-primary rounded-full items-center flex-row justify-center shadow-lg"
+        >
+          {saving ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <>
+              <MaterialIcons name="save" size={18} color="#fff" style={{ marginRight: 8 }} />
+              <Text className="text-on-primary font-semibold">Save Availability</Text>
+            </>
+          )}
         </TouchableOpacity>
       </ScrollView>
 

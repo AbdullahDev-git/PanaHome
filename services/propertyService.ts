@@ -58,6 +58,14 @@ export async function updateProperty(id: string, updates: Partial<Property>): Pr
   return data as Property;
 }
 
+export async function updateRoomCaptureStatus(roomId: string, status: string): Promise<void> {
+  const { error } = await supabase
+    .from('property_rooms')
+    .update({ capture_status: status })
+    .eq('id', roomId);
+  if (error) throw error;
+}
+
 export async function deleteProperty(id: string): Promise<void> {
   const { error } = await supabase.from('properties').delete().eq('id', id);
   if (error) {
@@ -153,7 +161,7 @@ export async function createPropertyWithStructure(
       location,
       city,
       total_floors: totalFloors,
-      status: 'not_started',
+      status: 'pending',
     })
     .select('id')
     .single();

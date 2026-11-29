@@ -58,13 +58,14 @@ export async function signUp(
   email: string,
   password: string,
   fullName: string,
-  phone?: string
+  phone?: string,
+  role: 'buyer' | 'seller' = 'buyer'
 ): Promise<User | null> {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { full_name: fullName, phone },
+      data: { full_name: fullName, phone, role },
     },
   });
 
@@ -104,7 +105,12 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 export function onAuthStateChange(callback: (user: User | null) => void) {
-  return supabase.auth.onAuthStateChange((_event, session) => {
-    callback(toAppUser(session?.user ?? null, null));
+  return supabase.auth.onAuthStateChange(async (_event, session) => {
+    if (!session?.user) {
+      callback(null);
+      return;
+    }
+    const profile = await fetchProfile(session.user.id);
+    callback(toAppUser(session.user, profile));
   });
 }

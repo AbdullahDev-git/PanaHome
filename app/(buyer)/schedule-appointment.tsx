@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput } from 'react-native';
-import { Link } from 'expo-router';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert } from 'react-native';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
-
+import { useAuthStore } from '@/store/authStore';
+import { createAppointment } from '@/services/appointmentService';
 const DATES = [
   { day: 'Thu', date: 'Oct 24', active: true },
   { day: 'Fri', date: 'Oct 25', active: false },
@@ -14,9 +15,12 @@ const DATES = [
 const SLOTS = ['09:00 AM', '10:30 AM', '12:00 PM', '01:30 PM', '03:00 PM', '04:30 PM'];
 
 export default function ScheduleAppointment() {
+  const { user } = useAuthStore();
+  const params = useLocalSearchParams<{ propertyId?: string; sellerId?: string }>();
   const [note, setNote] = useState('');
   const [confirmed, setConfirmed] = useState(false);
-
+  const [submitting, setSubmitting] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState('10:30 AM');
   if (confirmed) {
     return (
       <View className="flex-1 bg-background items-center justify-center px-8">
@@ -149,11 +153,47 @@ export default function ScheduleAppointment() {
         </View>
 
         <TouchableOpacity
-          onPress={() => setConfirmed(true)}
+          disabled={submitting}
+          onPress={async () => {
+            if (!user?.id) {
+              Alert.alert('Not signed in', 'Please sign in to book an appointment.');
+              return;
+            }
+            if (!params.propertyId || !params.sellerId) {
+              Alert.alert('Missing property', 'Open this screen from a property listing to book.');
+              return;
+            }
+            setSubmitting(true);
+            try {
+              const today = new Date();
+              const dateStr = today.toISOString().slice(0, 10);
+              const timeStr = selectedSlot.replace(' AM', '').replace(' PM', '');
+              await createAppointment({
+                property_id: params.propertyId,
+                buyer_id: user.id,
+                seller_id: params.sellerId,
+                scheduled_date: dateStr,
+                scheduled_time: timeStr,
+                notes: note || null,
+                status: 'pending',
+              } as any);
+              setConfirmed(true);
+            } catch (e: any) {
+              Alert.alert('Error', e?.message ?? 'Failed to book appointment.');
+            } finally {
+              setSubmitting(false);
+            }
+          }}
           className="mx-5 mt-8 py-4 bg-primary rounded-full items-center flex-row justify-center"
         >
-          <Text className="text-on-primary font-semibold mr-2">Confirm Appointment</Text>
-          <MaterialIcons name="arrow-forward" size={20} color="#fff" />
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <>
+              <Text className="text-on-primary font-semibold mr-2">Confirm Appointment</Text>
+              <MaterialIcons name="arrow-forward" size={20} color="#fff" />
+            </>
+          )}
         </TouchableOpacity>
       </ScrollView>
     </View>

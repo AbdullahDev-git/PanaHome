@@ -20,6 +20,7 @@ export default function Signup() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [role, setRole] = useState<'buyer' | 'seller'>('buyer');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -44,9 +45,9 @@ export default function Signup() {
     }
     setLoading(true);
     try {
-      const user = await signUp(email, password, fullName, phone);
+      const user = await signUp(email, password, fullName, phone, role);
       setUser(user);
-      router.replace('/(buyer)/home');
+      router.replace(user?.role === 'seller' ? '/(seller)/dashboard' : '/(buyer)/home');
     } catch (e: any) {
       setError(e?.message || 'Something went wrong. Please try again.');
     } finally {
@@ -99,6 +100,22 @@ export default function Signup() {
             keyboardType="phone-pad"
             className="w-full px-6 py-4 rounded-full bg-surface-container-low text-on-surface mb-4"
           />
+          {/* Role selection */}
+          <View className="flex-row gap-3 mb-4">
+            <TouchableOpacity
+              onPress={() => setRole('buyer')}
+              className={`flex-1 py-3 rounded-full items-center border-2 ${role === 'buyer' ? 'bg-primary border-primary' : 'bg-surface-container-low border-outline-variant'}`}
+            >
+              <Text className={role === 'buyer' ? 'text-on-primary font-semibold' : 'text-on-surface'}>Buyer</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setRole('seller')}
+              className={`flex-1 py-3 rounded-full items-center border-2 ${role === 'seller' ? 'bg-primary border-primary' : 'bg-surface-container-low border-outline-variant'}`}
+            >
+              <Text className={role === 'seller' ? 'text-on-primary font-semibold' : 'text-on-surface'}>Seller</Text>
+            </TouchableOpacity>
+          </View>
+
           <View className="relative mb-2">
             <TextInput
               value={password}

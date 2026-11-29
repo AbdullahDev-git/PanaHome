@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { Link } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
-
+import { useAuthStore } from '@/store/authStore';
+import { getPropertyById } from '@/services/propertyService';
+import { addToFavorites, removeFromFavorites, getFavorites } from '@/services/propertyService';
+import { Property } from '@/types/property';
 const WEEK = [
   { day: 'MON', date: '12' },
   { day: 'TUE', date: '13', active: true },
@@ -12,7 +15,58 @@ const WEEK = [
 ];
 
 export default function PropertyDetails() {
+  const { user } = useAuthStore();
+  const params = useLocalSearchParams<{ propertyId?: string }>();
+  const [property, setProperty] = useState<Property | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [fav, setFav] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      if (!params.propertyId) {
+        setIsLoading(false);
+        return;
+      }
+      try {
+        const p = await getPropertyById(params.propertyId);
+        setProperty(p);
+        if (user?.id) {
+          const favs = await getFavorites(user.id);
+          setFav(favs.some((f) => f.id === params.propertyId));
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setIsLoading(false);
+      }
+    })();
+  }, [params.propertyId, user?.id]);
+
+  async function toggleFav() {
+    if (!user?.id || !params.propertyId) return;
+    try {
+      if (fav) {
+        await removeFromFavorites(user.id, params.propertyId);
+        setFav(false);
+      } else {
+        await addToFavorites(user.id, params.propertyId);
+        setFav(true);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  if (isLoading) {
+    return (
+      <View className="flex-1 bg-background items-center justify-center">
+        <ActivityIndicator size="large" color="#03224d" />
+      </View>
+    );
+  }
+
+  const title = property?.title ?? 'Property';
+  const price = property ? (typeof property.price === 'number' ? property.price.toLocaleString() : property.price) : '';
+  const location = property ? (typeof property.location === 'string' ? property.location : property.location?.address ?? '') : '';
 
   return (
     <View className="flex-1 bg-background">
@@ -28,7 +82,7 @@ export default function PropertyDetails() {
                 <MaterialIcons name="share" size={20} color="#03224d" />
               </TouchableOpacity>
               <TouchableOpacity
-                onPress={() => setFav(!fav)}
+                onPress={toggleFav}
                 className={`w-10 h-10 bg-white/90 rounded-full items-center justify-center shadow-sm ${fav ? 'bg-secondary' : ''}`}
               >
                 <MaterialIcons name="favorite" size={20} color={fav ? '#fff' : '#03224d'} />
@@ -47,7 +101,7 @@ export default function PropertyDetails() {
         <View className="px-5 mt-5">
           <View className="flex-row justify-between items-start">
             <View className="flex-1">
-              <Text className="text-[28px] font-bold text-primary">$4,850,000</Text>
+              <Text className="text-[28px] font-bold text-primary">{price}</Text>
               <View className="flex-row items-center gap-2 mt-1">
                 <View className="bg-secondary px-2 py-0.5 rounded-full flex-row items-center gap-1">
                   <MaterialIcons name="verified" size={12} color="#fff" />
@@ -57,9 +111,9 @@ export default function PropertyDetails() {
               </View>
             </View>
           </View>
-          <Text className="text-[22px] font-bold text-primary mt-3">Skyline Horizon Villa</Text>
+          <Text className="text-[22px] font-bold text-primary mt-3">{title}</Text>
           <Text className="flex-row items-center text-on-surface-variant mt-1">
-            <MaterialIcons name="location-on" size={16} color="#44474f" /> Bel Air, Los Angeles, CA
+            <MaterialIcons name="location-on" size={16} color="#44474f" /> {location}
           </Text>
           <View className="flex-row gap-5 mt-4">
             <Text className="flex-row items-center gap-2 text-on-surface-variant">
