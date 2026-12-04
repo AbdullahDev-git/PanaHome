@@ -5,6 +5,14 @@ import { MaterialIcons } from '@expo/vector-icons';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+const NAV_ITEMS = [
+  { label: 'Dashboard', icon: 'dashboard', href: '/(seller)/dashboard', active: false },
+  { label: 'Listings', icon: 'domain', href: '/(seller)/dashboard', active: false },
+  { label: 'Analytics', icon: 'analytics', href: '/(seller)/analytics', active: false },
+  { label: 'Availability', icon: 'calendar-today', href: '/(seller)/availability-settings', active: true },
+  { label: 'Profile', icon: 'person', href: '/(seller)/profile', active: false },
+];
+
 export default function AvailabilitySettings() {
   const [schedule, setSchedule] = useState<Record<string, number>>({
     Monday: 2,
@@ -23,7 +31,7 @@ export default function AvailabilitySettings() {
 
   return (
     <View className="flex-1 bg-background">
-      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 160 }}>
         {/* Header */}
         <View className="px-5 pt-4 flex-row items-center gap-3">
           <Link href="/(seller)/dashboard" className="w-10 h-10 items-center justify-center">
@@ -90,28 +98,32 @@ export default function AvailabilitySettings() {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* Bottom Nav Bar */}
-      <View className="absolute bottom-6 left-6 right-6 flex-row justify-around items-center px-4 py-3 bg-white/70 backdrop-blur-xl border border-white/30 shadow-lg rounded-full">
-        <Link href="/(seller)/dashboard" className="flex-col items-center justify-center">
-          <MaterialIcons name="dashboard" size={22} color="#44474f" />
-          <Text className="text-xs font-semibold text-on-surface-variant">Dashboard</Text>
-        </Link>
-        <Link href="/(seller)/dashboard" className="flex-col items-center justify-center">
-          <MaterialIcons name="domain" size={22} color="#44474f" />
-          <Text className="text-xs font-semibold text-on-surface-variant">Listings</Text>
-        </Link>
-        <Link href="/(seller)/analytics" className="flex-col items-center justify-center">
-          <MaterialIcons name="analytics" size={22} color="#44474f" />
-          <Text className="text-xs font-semibold text-on-surface-variant">Analytics</Text>
-        </Link>
-        <Link href="/(seller)/availability-settings" className="flex-col items-center justify-center">
-          <MaterialIcons name="calendar-today" size={22} color="#835400" />
-          <Text className="text-xs font-bold text-secondary">Availability</Text>
-        </Link>
-        <Link href="/(seller)/profile" className="flex-col items-center justify-center">
-          <MaterialIcons name="person" size={22} color="#44474f" />
-          <Text className="text-xs font-semibold text-on-surface-variant">Profile</Text>
-        </Link>
+           {/* Floating Bottom Navigation Bar */}
+      <View
+        className="absolute bottom-6 left-4 right-4 flex-row justify-around items-center px-2 py-3 bg-white border border-outline-variant/30 shadow-xl rounded-full"
+        style={{ elevation: 12, zIndex: 10 }}
+      >
+        {NAV_ITEMS.map((item) => (
+          <Link key={item.label} href={item.href as any} asChild>
+            <TouchableOpacity className="flex-1 items-center justify-center">
+              <MaterialIcons
+                name={item.icon as any}
+                size={22}
+                color={item.active ? '#835400' : '#44474f'}
+              />
+              <Text
+                numberOfLines={1}
+                className={`text-[10px] mt-1 ${
+                  item.active
+                    ? 'font-bold text-secondary'
+                    : 'font-semibold text-on-surface-variant'
+                }`}
+              >
+                {item.label}
+              </Text>
+            </TouchableOpacity>
+          </Link>
+        ))}
       </View>
     </View>
   );

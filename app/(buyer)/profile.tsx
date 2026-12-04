@@ -104,7 +104,7 @@ export default function Profile() {
                 <Text className="text-primary font-bold text-base">{a.value}</Text>
                 <Text className="text-on-surface-variant text-xs">{a.label}</Text>
               </View>
-            </TouchableOpacity>
+         </TouchableOpacity>
           ))}
         </View>
 

@@ -81,9 +81,11 @@ export default function Step1Basic() {
           <TouchableOpacity className="flex-1 py-4 border-2 border-primary rounded-full items-center">
             <Text className="text-primary font-semibold">Back</Text>
           </TouchableOpacity>
-          <Link href="/(seller)/add-property/step-2-rooms" className="flex-1 py-4 bg-primary rounded-full items-center flex-row justify-center">
-            <Text className="text-on-primary font-semibold mr-2">Next</Text>
-            <MaterialIcons name="chevron-right" size={20} color="#fff" />
+                    <Link href="/(seller)/add-property/step-2-rooms" asChild>
+            <TouchableOpacity className="flex-1 py-4 bg-primary rounded-full flex-row items-center justify-center">
+              <Text className="text-on-primary font-semibold mr-2">Next</Text>
+              <MaterialIcons name="chevron-right" size={20} color="#fff" />
+            </TouchableOpacity>
           </Link>
         </View>
       </ScrollView>

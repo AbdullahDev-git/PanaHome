@@ -148,13 +148,12 @@ export default function Index() {
         </View>
 
 
-        {/* ================= GET STARTED ================= */}
+               {/* ================= GET STARTED ================= */}
 
         <View
           style={{
             width: '100%',
-            paddingHorizontal: 100,
-            
+            paddingHorizontal: 20,
           }}
         >
           <Link
@@ -164,7 +163,8 @@ export default function Index() {
             <TouchableOpacity
               activeOpacity={0.85}
               style={{
-                width: '100%',
+                width: 280,
+                alignSelf: 'center',
                 height: 38,
 
                 backgroundColor: '#03224D',
