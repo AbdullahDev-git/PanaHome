@@ -67,7 +67,7 @@ function RoomTypeSelector({
 
 export default function Step2Rooms() {
   const router = useRouter();
-  const { address: storeAddress, city: storeCity, floors: storeFloors, title, description, propertyType, area, setStep2, setSupabaseIds } = useAddPropertyStore();
+  const { address: storeAddress, city: storeCity, floors: storeFloors, title, description, propertyType, area, propertyId: storePropertyId, setStep2, setSupabaseIds } = useAddPropertyStore();
   const user = useAuthStore((s) => s.user);
 
   const [address, setAddress] = useState(storeAddress);
@@ -192,6 +192,7 @@ export default function Step2Rooms() {
     setIsSaving(true);
     try {
       const result = await createPropertyWithStructure({
+        propertyId: storePropertyId ?? undefined,
         sellerId: user.id,
         title,
         description,

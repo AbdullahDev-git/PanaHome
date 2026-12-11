@@ -2,6 +2,18 @@ import { supabase } from './supabase';
 import { Property } from '@/types/property';
 import { FloorInput, PropertyFloorRow, PropertyRoomRow } from '@/types/ar';
 
+const PROPERTY_TYPE_MAP: Record<string, string> = {
+  apartment: 'apartment',
+  villa: 'house',
+  commercial: 'commercial',
+  house: 'house',
+  land: 'land',
+};
+
+function toDbPropertyType(type: string): string {
+  return PROPERTY_TYPE_MAP[type?.trim().toLowerCase()] ?? 'apartment';
+}
+
 export async function getProperties(limit = 20): Promise<Property[]> {
   const { data, error } = await supabase
     .from('properties')
@@ -123,6 +135,7 @@ export async function removeFromFavorites(userId: string, propertyId: string): P
 // ─── Property Structure (AR Walkthrough — Step 1) ─────────────────────────────
 
 export interface CreateStructureInput {
+  propertyId?: string | null;
   sellerId: string;
   title: string;
   description: string;
@@ -149,27 +162,75 @@ export async function createPropertyWithStructure(
   const { sellerId, title, description, propertyType, area, location, city, floors } = input;
   const totalFloors = floors.length;
 
-  // 1. Insert property
-  const { data: propertyRow, error: propErr } = await supabase
-    .from('properties')
-    .insert({
-      seller_id: sellerId,
-      title,
-      description,
-      property_type: propertyType,
-      area,
-      location,
-      city,
-      total_floors: totalFloors,
-      status: 'pending',
-    })
-    .select('id')
-    .single();
+  // 1. Reuse an existing property (idempotent) or insert a new one
+  let propertyId = input.propertyId ?? null;
 
-  if (propErr) throw propErr;
-  const propertyId = propertyRow.id as string;
+  if (!propertyId) {
+    const { data: propertyRow, error: propErr } = await supabase
+      .from('properties')
+      .insert({
+        seller_id: sellerId,
+        title,
+        description,
+        property_type: toDbPropertyType(propertyType),
+        area,
+        location,
+        city,
+        price: 0,
+        total_floors: totalFloors,
+        status: 'pending',
+      })
+      .select('id')
+      .single();
 
-  // 2. Insert floors
+    if (propErr) throw propErr;
+    propertyId = propertyRow.id as string;
+  }
+
+  // 2. If the property already has a structure, reuse it instead of duplicating
+  const { data: existingFloors, error: existingFloorsErr } = await supabase
+    .from('property_floors')
+    .select('id, floor_number')
+    .eq('property_id', propertyId)
+    .order('floor_number', { ascending: true });
+
+  if (existingFloorsErr) throw existingFloorsErr;
+
+  if (existingFloors && existingFloors.length > 0) {
+    const floorIds: Record<string, string> = {};
+    for (const floor of floors) {
+      const match = existingFloors.find((ef) => ef.floor_number === floor.floor_number);
+      if (match) floorIds[floor.id] = match.id;
+    }
+
+    const existingFloorIds = Object.values(floorIds);
+    let existingRooms: { id: string; floor_id: string; name: string }[] = [];
+
+    if (existingFloorIds.length > 0) {
+      const { data: roomRows, error: roomRowsErr } = await supabase
+        .from('property_rooms')
+        .select('id, floor_id, name')
+        .in('floor_id', existingFloorIds);
+
+      if (roomRowsErr) throw roomRowsErr;
+      existingRooms = (roomRows ?? []) as { id: string; floor_id: string; name: string }[];
+    }
+
+    const roomIds: Record<string, string> = {};
+    for (const floor of floors) {
+      const realFloorId = floorIds[floor.id];
+      for (const room of floor.rooms) {
+        const match = existingRooms.find(
+          (r) => r.floor_id === realFloorId && r.name === room.name
+        );
+        if (match) roomIds[room.id] = match.id;
+      }
+    }
+
+    return { propertyId, floorIds, roomIds };
+  }
+
+  // 3. Insert floors
   const floorRows = floors.map((f) => ({
     property_id: propertyId,
     floor_number: f.floor_number,

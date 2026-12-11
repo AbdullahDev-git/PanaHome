@@ -13,6 +13,7 @@ import { Link, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { signIn } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
+import { getRoleHomeRoute } from '@/utils/navigation';
 
 export default function Login() {
   const router = useRouter();
@@ -37,7 +38,7 @@ export default function Login() {
     try {
       const user = await signIn(email, password);
       setUser(user);
-      router.replace('/(buyer)/home');
+      router.replace(getRoleHomeRoute(user?.role));
     } catch (e: any) {
       setError(e?.message || 'Invalid credentials. Please try again.');
     } finally {
