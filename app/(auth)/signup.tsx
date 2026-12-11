@@ -13,6 +13,7 @@ import { Link, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { signUp } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
+import { getRoleHomeRoute } from '@/utils/navigation';
 
 export default function Signup() {
   const router = useRouter();
@@ -47,7 +48,7 @@ export default function Signup() {
     try {
       const user = await signUp(email, password, fullName, phone, role);
       setUser(user);
-      router.replace(user?.role === 'seller' ? '/(seller)/dashboard' : '/(buyer)/home');
+      router.replace(getRoleHomeRoute(user?.role));
     } catch (e: any) {
       setError(e?.message || 'Something went wrong. Please try again.');
     } finally {
